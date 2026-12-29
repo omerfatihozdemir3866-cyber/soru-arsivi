@@ -624,7 +624,7 @@ function sorulariBul(k,kaynak=k,duz=false){
 }
 // Dört kenarı görünmeyen veya eğik çekilmiş sayfalar: yönü yazıdan bul.
 // Önce çevresinden koyu küçük izleri topla, sonra kâğıdın renginde olmayan masayı ele.
-function yaziIzleri(k){
+function yaziIzleri(k,koseAyir=false){
   const {w,h,Y,d}=tara(k,1000),T=new Float64Array((w+1)*(h+1)),M=new Uint8Array(w*h);
   for(let y=0;y<h;y++)for(let x=0,s=0;x<w;x++){s+=Y[y*w+x];T[(y+1)*(w+1)+x+1]=T[y*(w+1)+x+1]+s}
   const r=Math.max(5,Math.round(Math.max(w,h)*.011));
@@ -634,13 +634,15 @@ function yaziIzleri(k){
     if(Y[y*w+x]<(T[e+b]-T[c+b]-T[e+a]+T[c+a])/alan*.86-4)M[y*w+x]=1;
   }
   const b=Math.max(4,Math.round(Math.max(w,h)/110)),W=Math.ceil(w/b),H=Math.ceil(h/b),N=W*H;
-  const L=new Float32Array(N),R=new Float32Array(N),yazi=new Uint8Array(N);
+  const L=new Float32Array(N),R=new Float32Array(N),yazi=new Uint8Array(N),ak=new Uint8Array(N);
   for(let j=0;j<N;j++){
     const l=[];let m=0;
     for(let y=(j/W|0)*b,v=Math.min(h,y+b);y<v;y++)for(let x=j%W*b,u=Math.min(w,x+b);x<u;x++){
       const i=y*w+x;m+=M[i];l.push([Y[i],(d[4*i]-d[4*i+2])/(Y[i]+1)]);
     }
     l.sort((p,q)=>p[0]-q[0]);
+    // Döndürmenin eklediği köşeler kusursuz beyazdır.
+    ak[j]=l[0][0]===255;
     [L[j],R[j]]=l[Math.floor(l.length*.75)];
     yazi[j]=m>.06*l.length&&m<.5*l.length&&L[j]>70;
   }
@@ -651,7 +653,7 @@ function yaziIzleri(k){
   const komsu=j=>[j%W?j-1:-1,j%W<W-1?j+1:-1,j-W,j+W<N?j+W:-1];
   // Masadaki parlak şeritler kâğıda dar bir köprüyle bağlanabilir. Köprüyü kopar.
   const renkli=new Uint8Array(N),dar=3;
-  for(let j=0;j<N;j++)renkli[j]=L[j]>isik*.55&&Math.abs(R[j]-renk)<.13||yazi[j];
+  for(let j=0;j<N;j++)renkli[j]=L[j]>isik*.55&&Math.abs(R[j]-renk)<.13&&!(koseAyir&&ak[j])||yazi[j];
   let oz=renkli;
   for(let t=0;t<dar;t++)oz=oz.map((v,j)=>v&&komsu(j).every(m=>m<0||oz[m])?1:0);
   const uygun=j=>oz[j];
@@ -674,23 +676,26 @@ function yaziIzleri(k){
     const j=(y/b|0)*W+(x/b|0);
     if(!dis[j]&&!komsu(j).some(m=>m>=0&&dis[m]))l.push([x*kx,y*ky]);
   }
-  return {l,masa:atilan/N,w:k.width,h:k.height,dis,W,H,b:b*kx};
+  return {l,masa:atilan/N,w:k.width,h:k.height,dis,ak,W,H,b:b*kx,aralik:kx};
 }
 // Kâğıdın dışında kalan masayı beyazlat.
 function masayiSil(k,c){
-  const iz=yaziIzleri(k);if(!iz||iz.masa<.015||iz.masa>.75)return false;
+  const iz=yaziIzleri(k,true);if(!iz)return false;
+  const masa=iz.dis.reduce((t,v,j)=>t+(v&&!iz.ak[j]?1:0),0)/iz.dis.length;
+  if(masa<.015||masa>.75)return false;
   const m=tv(iz.W,iz.H),x=m.getContext('2d'),t=c.getContext('2d');x.fillStyle='#fff';
-  for(let j=0;j<iz.dis.length;j++)if(iz.dis[j])x.fillRect(j%iz.W,j/iz.W|0,1,1);
+  for(let j=0;j<iz.dis.length;j++)if(iz.dis[j]&&!iz.ak[j])x.fillRect(j%iz.W,j/iz.W|0,1,1);
   const en=iz.W*iz.b,boy=iz.H*iz.b;
   for(const [u,v] of [[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]])t.drawImage(m,u*iz.b,v*iz.b,en,boy);
   return true;
 }
 // Yazı satırları yatay olduğunda iz yoğunluğu satır satır en keskin değişir.
-function satirAcisi(l,en,adim,merkez=0){
+function satirAcisi(l,en,adim,merkez=0,aralik=1){
   if(l.length<500)return null;
   const at=Math.max(1,Math.ceil(l.length/40000));
   let R=0;for(const [x,y] of l)R=Math.max(R,Math.abs(x)+Math.abs(y));
-  const z=1800/R,H=new Float32Array(3660),p=[],tavan=l.length/at/150;
+  // Bölmeler piksel aralığından dar olursa ızgaranın kendisi 45° satır gibi görünür.
+  const z=Math.min(1800/R,.7/aralik),H=new Float32Array(3660),p=[],tavan=l.length/at/10;
   for(let a=merkez-en;a<=merkez+en+.001;a+=adim){
     const s=Math.sin(a*Math.PI/180)*z,c=Math.cos(a*Math.PI/180)*z;H.fill(0);
     for(let i=0;i<l.length;i+=at){const v=l[i][1]*c-l[i][0]*s+1825,j=v|0,f=v-j;H[j]+=1-f;H[j+1]+=f}
@@ -703,14 +708,14 @@ function satirAcisi(l,en,adim,merkez=0){
 // Eğimi ve satırların uzağa doğru yaklaşmasını gider. Nokta eşlemesini de ver.
 function yazidanDuzelt(k,hep=false){
   const iz=yaziIzleri(k);if(!iz)return null;
-  let s=satirAcisi(iz.l,60,1);if(!s||s.guven<3)return null;
-  s=satirAcisi(iz.l,1.5,.25,s.a);
+  let s=satirAcisi(iz.l,60,1,0,iz.aralik);if(!s||s.guven<3)return null;
+  s=satirAcisi(iz.l,1.5,.25,s.a,iz.aralik);
   const adimlar=[];let c=k;
   if(Math.abs(s.a)>=.5){const i={};c=aciliDondur(k,-s.a,i);adimlar.push(i.nokta)}
   let l=iz.l.map(([x,y])=>adimlar.length?adimlar[0](x,y):[x,y]);
   const ys=l.map(p=>p[1]).sort((a,b)=>a-b),bant=[];
   for(const [a,b] of [[0,.4],[.3,.7],[.6,1]]){
-    const u=ys[Math.floor(a*(ys.length-1))],v=ys[Math.floor(b*(ys.length-1))],r=satirAcisi(l.filter(p=>p[1]>=u&&p[1]<=v),6,.25);
+    const u=ys[Math.floor(a*(ys.length-1))],v=ys[Math.floor(b*(ys.length-1))],r=satirAcisi(l.filter(p=>p[1]>=u&&p[1]<=v),6,.25,0,iz.aralik);
     if(r&&r.guven>1.25&&Math.abs(r.a)<5.9)bant.push([(u+v)/2,Math.tan(r.a*Math.PI/180)]);
   }
   let ayrisma=0;
@@ -1155,7 +1160,9 @@ function oneriListesi(){
   });
 }
 $('otoKivir').onclick=()=>sayfaIncele(()=>{
-  const bolge=seciliBolge(),k=bolge.k,m=satirModeli(k);
+  const bolge=seciliBolge(),k=bolge.k,iz=yaziIzleri(k),yon=iz&&satirAcisi(iz.l,60,1,0,iz.aralik);
+  // Çok eğik sayfada kıvrım ölçümü yanılır, önce yönü düzelt.
+  const m=yon&&yon.guven>=3&&Math.abs(yon.a)>=5?null:satirModeli(k);
   if(m){
     const ileri={};izleriTasi(satirDuzelt(k,m,ileri),ileri);
     mesaj('Satırları ve şekilleri kontrol et. Gerekirse dönüşümü geri al.');return;
