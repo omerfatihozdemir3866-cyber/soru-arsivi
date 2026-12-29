@@ -52,7 +52,7 @@ textarea{min-height:76px;resize:vertical;display:block}
 .sec{display:flex;flex-wrap:wrap;gap:8px}.sec button{padding:6px 13px}
 .not{color:var(--soluk);font-size:14px;margin:8px 0 0}
 .uyari{color:var(--hata);font-weight:600;margin:12px 0 0}.uyari:empty{display:none}
-#kirpAlan{display:grid;place-items:center;background:#0d1218;border-radius:12px;padding:22px}
+#kirpAlan{position:relative;overflow:hidden;display:grid;place-items:center;background:#0d1218;border-radius:12px;padding:22px}
 #sahne{position:relative;line-height:0;max-width:100%}
 #tuval{max-width:100%;max-height:44dvh;display:block}
 #perde{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -89,7 +89,11 @@ textarea{min-height:76px;resize:vertical;display:block}
 #oneriler::before{content:"Öneriler";color:var(--soluk);font-size:14px}
 #birlestir{width:100%;margin-top:6px;font-size:14px}
 #oneriler button{min-width:44px;flex:none}
-.aciSatir{display:flex;align-items:center;gap:14px}
+#egim,#kivrim{display:block;width:100%;height:44px;margin:0}
+/* Araçlar açıkken fotoğraf görünür kalsın, düğmeler altında kaysın. */
+#kirp:has(details[open]) #kirpAlan{position:sticky;top:0;z-index:3;padding:14px 22px;box-shadow:0 6px 14px rgb(8 14 22/.25)}
+#sahne.yakin .tut{visibility:hidden}
+#sahne.onizle #perde,#sahne.onizle .tut{visibility:hidden}
 #kirp output{color:var(--ana);font-variant-numeric:tabular-nums}
 #giris{display:grid;gap:26px;padding:6px 0 20px}
 #giris h2{font-size:clamp(30px,8.2vw,46px);line-height:1.08;margin:0 0 12px;letter-spacing:-.025em;text-wrap:balance}
@@ -148,7 +152,7 @@ body.disari header>button,body.disari #ozet,body.disari #arsiv,body.disari #ekle
 <div id="secim"><div class="iki"><button type="button" class="ana" id="cek">Fotoğraf çek</button><button type="button" id="sec">Galeriden seç</button></div>
 <p class="not" id="ipucu"></p></div>
 <input type="file" id="d1" accept="image/*" capture="environment" hidden><input type="file" id="d2" accept="image/*" multiple hidden>
-<div id="kirp" hidden><div id="kirpAlan"><div id="sahne"><canvas id="tuval" role="img" aria-label="Kırpılacak fotoğraf"></canvas><canvas id="mercek" width="300" height="300" hidden aria-hidden="true"></canvas><div id="perde"><div id="cerceve"></div></div></div></div>
+<div id="kirp" hidden><div id="kirpAlan"><div id="sahne"><canvas id="tuval" role="img" aria-label="Kırpılacak fotoğraf"></canvas><div id="perde"><div id="cerceve"></div></div></div><canvas id="mercek" width="300" height="300" hidden aria-hidden="true"></canvas></div>
 <p class="not">Köşeleri sürükleyerek soruyu seç. Temizleme seçtiğin alana göre yenilenir.</p>
 <div class="dugme"><button type="button" id="temizle" aria-pressed="true">Arka planı temizle</button><button type="button" id="dondur">Döndür</button><button type="button" id="atla">Bu fotoğrafı çıkar</button></div>
 <div id="ayar"><label for="seviye">Temizleme düzeyi</label>
@@ -175,11 +179,10 @@ body.disari header>button,body.disari #ozet,body.disari #arsiv,body.disari #ekle
 </div>
 <p class="not">Satırları hizala, eğimi ve kitap kıvrımını birlikte ölçer. Şekilli sorularda sonucu kontrol et.</p>
 <label for="egim">Eğim <output id="aci">0°</output></label>
-<div class="aciSatir"><input type="range" id="egim" min="-45" max="45" step=".25" value="0"><button type="button" id="cevir">Çevir</button></div>
-<label for="kivrim">Elle kıvrım ayarı <output id="kivrimDeger">0%</output></label>
+<input type="range" id="egim" min="-45" max="45" step=".25" value="0">
+<label for="kivrim">Kıvrım <output id="kivrimDeger">0%</output></label>
 <input id="kivrim" type="range" min="-12" max="12" step="0.5" value="0">
-<div class="sec"><button type="button" id="kivir">Ayarı uygula</button>
-<button type="button" id="geometriGeri">Dönüşümü geri al</button></div>
+<div class="sec"><button type="button" id="geometriGeri">Dönüşümü geri al</button></div>
 </details>
 <details id="rotus"><summary>Baskı ve bölgesel düzeltme</summary>
 <div class="tercihler">
@@ -193,13 +196,14 @@ body.disari header>button,body.disari #ozet,body.disari #arsiv,body.disari #ekle
 <select id="yon">
 <option value="auto">Otomatik</option><option value="sol">Sol</option><option value="sag">Sağ</option>
 <option value="ust">Üst</option><option value="alt">Alt</option></select></label>
-<p class="not">Resimlerde Fotoğraf / Koyu ekran modunu ve yalnızca gerekli kenarı seç. Silgi dokunduğun yeri beyazlatır. Arka sayfa filtresi soluk yazıları da hafifletebilir. Seçtiğin fırçayı fotoğraf üzerinde sürükle. Kapatmak için tekrar dokun.</p>
+<p class="not">Resimlerde Fotoğraf / Koyu ekran modunu ve yalnızca gerekli kenarı seç. Arka sayfa filtresi soluk yazıları da hafifletebilir.</p>
 <div class="sec tarama">
 <button type="button" data-arac="yerel">Bölgeyi temizle</button>
 <button type="button" data-arac="silgi">Silgi</button>
 <button type="button" data-arac="asil">Aslına döndür</button>
 <button type="button" id="izGeri">Son izi geri al</button>
 </div>
+<p class="not">Silgi veya fırçaya dokun, sonra parmağını yukarıdaki fotoğrafta sürükle. Bitince aynı düğmeye yeniden dokun.</p>
 <label id="fircaBoy" hidden>Fırça boyutu<input id="kalinlik" type="range" min="6" max="64" step="2" value="22"></label>
 </details>
 </div>

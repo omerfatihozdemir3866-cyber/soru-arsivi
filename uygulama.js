@@ -111,7 +111,7 @@ async function siradaki(){
   f.aciliyor=false;f.toplam=f.sira=0;baslik();$('secim').hidden=false;$('kirp').hidden=$('alanlar').hidden=true;
 }
 let C;const UC=[['l','t','Sol üst'],['r','t','Sağ üst'],['l','b','Sol alt'],['r','b','Sağ alt']],sin=(v,a,b)=>Math.max(a,Math.min(b,v));
-function goster(c,alan={l:0,t:0,r:1,b:1}){F.tuval=c;F.temiz=F.bolge=F.guclu=null;C=alan;$('tuval').width=c.width;$('tuval').height=c.height;boya();yer();kaliteYaz();durumGuncelle()}
+function goster(c,alan={l:0,t:0,r:1,b:1}){const sabit=document.querySelector('#kirp details[open]'),ust=sabit?.getBoundingClientRect().top;F.tuval=c;F.temiz=F.bolge=F.guclu=null;C=alan;$('sahne').classList.remove('onizle');$('tuval').width=c.width;$('tuval').height=c.height;boya();yer();kaliteYaz();durumGuncelle();if(sabit)$('form').scrollTop+=sabit.getBoundingClientRect().top-ust}
 /* Yalnızca küçük bir ızgarada kâğıt ve ışık tahmini yap. Tam çözünürlükte
    komşu pikselleri karıştırma: nokta, üs ve ince çizgiler yerinde kalsın. */
 let temizlik=true;
@@ -515,7 +515,7 @@ function esle(k,w,h,konum,beyazDis=false){
   }
   x.putImageData(out,0,0);return c;
 }
-function perspektif(k,p,ileri){
+function perspektif(k,p,ileri,beyazDis=false){
   const [A,B,D,E]=p,uz=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   const w=Math.max(2,Math.min(2600,Math.round(Math.max(uz(A,B),uz(E,D))))),h=Math.max(2,Math.min(2600,Math.round(Math.max(uz(A,E),uz(B,D)))));
   const fark=n=>A[n]-B[n]+D[n]-E[n],a=B[0]-D[0],b=E[0]-D[0],c=B[1]-D[1],d=E[1]-D[1];
@@ -531,7 +531,7 @@ function perspektif(k,p,ileri){
   return esle(k,w,h,(x,y,o)=>{
     const u=x/(w-1),v=y/(h-1),z=1+g*u+f*v;
     for(let n=0;n<2;n++)o[n]=((1-u-v)*A[n]+u*(1+g)*B[n]+v*(1+f)*E[n])/z;
-  });
+  },beyazDis);
 }
 // Yazı satırları en iyi hizalandığında yatay izdüşümün kareler toplamı artar.
 function kivrimBul(k){
@@ -621,6 +621,172 @@ function sorulariBul(k,kaynak=k,duz=false){
     }
   }
   return sonuc;
+}
+// Dört kenarı görünmeyen veya eğik çekilmiş sayfalar: yönü yazıdan bul.
+// Önce çevresinden koyu küçük izleri topla, sonra kâğıdın renginde olmayan masayı ele.
+function yaziIzleri(k){
+  const {w,h,Y,d}=tara(k,1000),T=new Float64Array((w+1)*(h+1)),M=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0,s=0;x<w;x++){s+=Y[y*w+x];T[(y+1)*(w+1)+x+1]=T[y*(w+1)+x+1]+s}
+  const r=Math.max(5,Math.round(Math.max(w,h)*.011));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const a=Math.max(0,x-r),b=Math.min(w,x+r+1),c=(w+1)*Math.max(0,y-r),e=(w+1)*Math.min(h,y+r+1);
+    const alan=(b-a)*(e-c)/(w+1);
+    if(Y[y*w+x]<(T[e+b]-T[c+b]-T[e+a]+T[c+a])/alan*.86-4)M[y*w+x]=1;
+  }
+  const b=Math.max(4,Math.round(Math.max(w,h)/110)),W=Math.ceil(w/b),H=Math.ceil(h/b),N=W*H;
+  const L=new Float32Array(N),R=new Float32Array(N),yazi=new Uint8Array(N);
+  for(let j=0;j<N;j++){
+    const l=[];let m=0;
+    for(let y=(j/W|0)*b,v=Math.min(h,y+b);y<v;y++)for(let x=j%W*b,u=Math.min(w,x+b);x<u;x++){
+      const i=y*w+x;m+=M[i];l.push([Y[i],(d[4*i]-d[4*i+2])/(Y[i]+1)]);
+    }
+    l.sort((p,q)=>p[0]-q[0]);
+    [L[j],R[j]]=l[Math.floor(l.length*.75)];
+    yazi[j]=m>.06*l.length&&m<.5*l.length&&L[j]>70;
+  }
+  const tohum=[];for(let j=0;j<N;j++)if(yazi[j])tohum.push(j);
+  if(tohum.length<20)return null;
+  const orta=a=>a.sort((p,q)=>p-q)[a.length>>1],isik=orta(tohum.map(j=>L[j])),renk=orta(tohum.map(j=>R[j]));
+  const bolge=new Int32Array(N);let no=0,en=0,kagit=0;
+  const komsu=j=>[j%W?j-1:-1,j%W<W-1?j+1:-1,j-W,j+W<N?j+W:-1];
+  // Masadaki parlak şeritler kâğıda dar bir köprüyle bağlanabilir. Köprüyü kopar.
+  const renkli=new Uint8Array(N),dar=3;
+  for(let j=0;j<N;j++)renkli[j]=L[j]>isik*.55&&Math.abs(R[j]-renk)<.13||yazi[j];
+  let oz=renkli;
+  for(let t=0;t<dar;t++)oz=oz.map((v,j)=>v&&komsu(j).every(m=>m<0||oz[m])?1:0);
+  const uygun=j=>oz[j];
+  for(let i=0;i<N;i++)if(!bolge[i]&&uygun(i)){
+    const q=[i];bolge[i]=++no;let t=0;
+    while(q.length){const j=q.pop();t+=yazi[j];for(const m of komsu(j))if(m>=0&&!bolge[m]&&uygun(m)){bolge[m]=no;q.push(m)}}
+    if(t>en){en=t;kagit=no}
+  }
+  for(let t=0;t<dar;t++){
+    const ek=[];for(let j=0;j<N;j++)if(renkli[j]&&bolge[j]!==kagit&&komsu(j).some(m=>m>=0&&bolge[m]===kagit))ek.push(j);
+    for(const j of ek)bolge[j]=kagit;
+  }
+  // Kenardan ulaşılamayan delikler sayfadaki resimlerdir, onları tut.
+  const dis=new Uint8Array(N),q=[],koy=j=>{if(!dis[j]&&bolge[j]!==kagit){dis[j]=1;q.push(j)}};
+  for(let j=0;j<N;j++)if(j%W===0||j%W===W-1||j<W||j>=N-W)koy(j);
+  while(q.length)for(const m of komsu(q.pop()))if(m>=0)koy(m);
+  const l=[],kx=k.width/w,ky=k.height/h;let atilan=0;
+  for(let j=0;j<N;j++)atilan+=dis[j];
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++)if(M[y*w+x]){
+    const j=(y/b|0)*W+(x/b|0);
+    if(!dis[j]&&!komsu(j).some(m=>m>=0&&dis[m]))l.push([x*kx,y*ky]);
+  }
+  return {l,masa:atilan/N,w:k.width,h:k.height,dis,W,H,b:b*kx};
+}
+// Kâğıdın dışında kalan masayı beyazlat.
+function masayiSil(k,c){
+  const iz=yaziIzleri(k);if(!iz||iz.masa<.015||iz.masa>.75)return false;
+  const m=tv(iz.W,iz.H),x=m.getContext('2d'),t=c.getContext('2d');x.fillStyle='#fff';
+  for(let j=0;j<iz.dis.length;j++)if(iz.dis[j])x.fillRect(j%iz.W,j/iz.W|0,1,1);
+  const en=iz.W*iz.b,boy=iz.H*iz.b;
+  for(const [u,v] of [[0,0],[.5,0],[-.5,0],[0,.5],[0,-.5]])t.drawImage(m,u*iz.b,v*iz.b,en,boy);
+  return true;
+}
+// Yazı satırları yatay olduğunda iz yoğunluğu satır satır en keskin değişir.
+function satirAcisi(l,en,adim,merkez=0){
+  if(l.length<500)return null;
+  const at=Math.max(1,Math.ceil(l.length/40000));
+  let R=0;for(const [x,y] of l)R=Math.max(R,Math.abs(x)+Math.abs(y));
+  const z=1800/R,H=new Float32Array(3660),p=[],tavan=l.length/at/150;
+  for(let a=merkez-en;a<=merkez+en+.001;a+=adim){
+    const s=Math.sin(a*Math.PI/180)*z,c=Math.cos(a*Math.PI/180)*z;H.fill(0);
+    for(let i=0;i<l.length;i+=at){const v=l[i][1]*c-l[i][0]*s+1825,j=v|0,f=v-j;H[j]+=1-f;H[j+1]+=f}
+    let t=0;for(let i=4;i<H.length;i++){const f=Math.min(Math.abs(H[i]-H[i-4]),tavan);t+=f*f}
+    p.push([t,a]);
+  }
+  p.sort((x,y)=>y[0]-x[0]);
+  return {a:p[0][1],guven:p[0][0]/(p[p.length>>1][0]+1)};
+}
+// Eğimi ve satırların uzağa doğru yaklaşmasını gider. Nokta eşlemesini de ver.
+function yazidanDuzelt(k,hep=false){
+  const iz=yaziIzleri(k);if(!iz)return null;
+  let s=satirAcisi(iz.l,60,1);if(!s||s.guven<3)return null;
+  s=satirAcisi(iz.l,1.5,.25,s.a);
+  const adimlar=[];let c=k;
+  if(Math.abs(s.a)>=.5){const i={};c=aciliDondur(k,-s.a,i);adimlar.push(i.nokta)}
+  let l=iz.l.map(([x,y])=>adimlar.length?adimlar[0](x,y):[x,y]);
+  const ys=l.map(p=>p[1]).sort((a,b)=>a-b),bant=[];
+  for(const [a,b] of [[0,.4],[.3,.7],[.6,1]]){
+    const u=ys[Math.floor(a*(ys.length-1))],v=ys[Math.floor(b*(ys.length-1))],r=satirAcisi(l.filter(p=>p[1]>=u&&p[1]<=v),6,.25);
+    if(r&&r.guven>1.25&&Math.abs(r.a)<5.9)bant.push([(u+v)/2,Math.tan(r.a*Math.PI/180)]);
+  }
+  let ayrisma=0;
+  if(bant.length>1){
+    const n=bant.length,my=bant.reduce((t,b)=>t+b[0],0)/n,mm=bant.reduce((t,b)=>t+b[1],0)/n;
+    const e=bant.reduce((t,b)=>t+(b[0]-my)*(b[1]-mm),0)/bant.reduce((t,b)=>t+(b[0]-my)**2,0);
+    const eg=y=>sin(mm+e*(y-my),-.06,.06),w=c.width,h=c.height,a=eg(0)*w/2,b=eg(h)*w/2;
+    ayrisma=Math.max(Math.abs(eg(0)),Math.abs(eg(h)));
+    if(ayrisma>.012){
+      const i={};c=perspektif(c,[[0,-a],[w,a],[w,h+b],[0,h-b]],i,true);
+      adimlar.push(i.nokta);l=l.map(([x,y])=>i.nokta(x,y));
+    }
+  }
+  if(!adimlar.length&&!hep)return null;
+  return {c,l,iz,aci:s.a,ayrisma,nokta:(x,y)=>adimlar.reduce((p,f)=>f(p[0],p[1]),[x,y])};
+}
+// Yazı izlerinden temiz bir taslak çiz.
+function izTaslagi(l,x0,y0,w,h,z){
+  const c=tv(w*z,h*z),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
+  const b=Math.max(1.3,1.3*z);for(const [u,v] of l)x.fillRect((u-x0)*z,(v-y0)*z,b,b);
+  return c;
+}
+// Sütunları ayıran ince uzun çizgileri bul. Çizgi hafif eğik olabilir.
+function ayiriciler(c){
+  const w=c.width,h=c.height,Y=tara(c,1e4).Y,l=[];
+  let once=[];
+  for(let y=0;y<h;y++){
+    const yeni=[];
+    for(let x=0;x<w;x++){
+      let i=null;for(const j of [x,x-1,x+1])if(once[j]&&(!i||once[j].n>i.n))i=once[j];
+      let g=0;if(Y[y*w+x]<128)for(let u=Math.max(0,x-9);u<=Math.min(w-1,x+9);u++)g+=Y[y*w+u]<128;
+      if(g&&g<=7){const t=i||{n:0,x,y};yeni[x]={n:t.n+1,x:t.x,y:t.y,bos:0,u:x,v:y}}
+      else if(i&&i.bos<3)yeni[x]={...i,bos:i.bos+1};
+      if(yeni[x]?.n>h*.22)l.push(yeni[x]);
+    }
+    once=yeni;
+  }
+  const sec=[];
+  for(const a of l.sort((p,q)=>q.n-p.n))if(sec.length<3&&!sec.some(b=>Math.abs((a.x+a.u-b.x-b.u)/2)<w*.12))sec.push(a);
+  return sec.sort((a,b)=>a.x+a.u-b.x-b.u);
+}
+function egikSorular(k){
+  const d=yazidanDuzelt(k,true);if(!d||!d.l.length)return null;
+  const xs=d.l.map(p=>p[0]).sort((a,b)=>a-b),ys=d.l.map(p=>p[1]).sort((a,b)=>a-b),n=xs.length;
+  const x0=xs[n*.002|0],x1=xs[n*.998|0],y0=ys[n*.002|0],y1=ys[n*.998|0],w=x1-x0+1,h=y1-y0+1,z=900/Math.max(w,h);
+  const cizgi=ayiriciler(izTaslagi(d.l,x0,y0,w,h,z)),grup=Array.from({length:cizgi.length+1},()=>[]);
+  const {w:en,h:boy}=d.iz,kk=.012*Math.max(en,boy);
+  d.l.forEach((p,i)=>{const [u,v]=d.iz.l[i];p.kenar=Math.min(u,v,en-u,boy-v)<kk});
+  for(const p of d.l){
+    const x=(p[0]-x0)*z,y=(p[1]-y0)*z;let g=0,ustunde=false;
+    for(const c of cizgi){
+      const f=x-c.x-(c.u-c.x)*(y-c.y)/Math.max(1,c.v-c.y);
+      if(Math.abs(f)<4&&y>c.y-4&&y<c.v+4)ustunde=true;
+      if(f>0)g++;
+    }
+    if(!ustunde)grup[g].push(p);
+  }
+  const sorular=[],pay=24/z;
+  for(const ham of grup){
+    // Yazıdan uzak duran seyrek izler masadan kalmadır.
+    const sx=ham.map(p=>p[0]).sort((a,b)=>a-b),N=sx.length;if(N<200)continue;
+    let bas=0,son=N-1;
+    for(let i=1;i<N;i++){const ara=(sx[i]-sx[i-1])/w;if(i<N*.08&&ara>.15)bas=i;else if(i>N*.92&&ara>.045){son=i-1;break}}
+    const l=ham.filter(p=>p[0]>=sx[bas]&&p[0]<=sx[son]),a=sx.slice(bas,son+1),X=a[l.length*.003|0]-pay,W=a[l.length*.997|0]+pay-X,Y=y0-pay,H=h+2*pay;
+    for(const s of sorulariBul(izTaslagi(l,X,Y,W,H,z))){
+      const ic=l.filter(([x,y])=>x>=X+s.l*W&&x<=X+s.r*W&&y>=Y+s.t*H&&y<=Y+s.b*H);
+      sorular.push({
+      l:sin((X+s.l*W)/d.c.width,0,1),r:sin((X+s.r*W)/d.c.width,0,1),
+      t:sin((Y+s.t*H)/d.c.height,0,1),b:sin((Y+s.b*H)/d.c.height,0,1),
+      n:ic.length,kesik:ic.filter(p=>p.kenar).length>ic.length*.01});
+    }
+  }
+  const enCok=Math.max(...sorular.map(s=>s.n));
+  const secilen=sorular.filter(s=>s.n>enCok*.04);
+  const ilk=Math.max(0,secilen.findIndex(s=>!s.kesik&&s.n>enCok*.3));
+  return {...d,sorular:secilen.map(({l,r,t,b})=>({l,r,t,b})),ilk};
 }
 // Yatay satırların üst ve alt kenarlarını ayrı puanla. Eğim, simetrik ve
 // asimetrik kıvrım ile üst ve alt satırlar arasındaki değişimi birlikte ara.
@@ -768,12 +934,12 @@ function izUygula(iz,bas=0){
   if(!iz.asil&&!iz.silgi&&!F.guclu)F.guclu=temizle(k,'guclu');
   fircala(F.temiz,iz.asil?k:F.guclu,iz,x,y,bas);
 }
-function mercekCiz(tuval,c,x,y,olcek){
+function mercekCiz(tuval,c,x,y,olcek,halka){
   const ctx=c.getContext('2d'),r=c.width/2;
   ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
   ctx.imageSmoothingEnabled=false;
   ctx.drawImage(tuval,r-x*olcek,r-y*olcek,tuval.width*olcek,tuval.height*olcek);
-  ctx.strokeStyle='#1753ca';ctx.lineWidth=2;ctx.beginPath();ctx.arc(r,r,9,0,7);ctx.stroke();
+  ctx.strokeStyle='#1753ca';ctx.lineWidth=2;ctx.beginPath();ctx.arc(r,r,halka?halka*olcek:9,0,7);ctx.stroke();
 }
 function kaliteYaz(){
   const k=seciliBolge().k,q=kalite(k),uyari=[];
@@ -785,14 +951,26 @@ function kaliteYaz(){
   if(q.parlak)uyari.push('Parlama olabilir. Işığı kontrol et.');
   $('kalite').textContent=uyari.join(' ');
 }
+// Araç açıkken seçili soruyu görüntü alanına sığacak kadar büyüt.
+function yakinlas(ac){
+  const s=$('sahne'),alan=$('kirpAlan'),w=s.offsetWidth,h=s.offsetHeight;
+  const en=(C?.r-C?.l)*w,boy=(C?.b-C?.t)*h,z=ac&&en>0&&boy>0?Math.min(5,(alan.clientWidth-16)/en,(alan.clientHeight-16)/boy):1;
+  const yakin=z>1.15;
+  s.classList.toggle('yakin',yakin);s.style.transformOrigin='0 0';
+  s.style.transform=yakin?'translate('+(alan.clientWidth/2-s.offsetLeft-(C.l+C.r)/2*w*z)+'px,'+(alan.clientHeight/2-s.offsetTop-(C.t+C.b)/2*h*z)+'px) scale('+z+')':'';
+}
 function aracSec(ad){
   isaretci=null;F.arac=ad;
   for(const b of document.querySelectorAll('[data-arac]'))b.setAttribute('aria-pressed',b.dataset.arac===ad);
   $('tuval').classList.toggle('isaret',!!ad);
   $('mercek').hidden=true;
   $('fircaBoy').hidden=!['asil','yerel','silgi'].includes(ad);
+  yakinlas(!!ad);
 }
 function durumGuncelle(){
+  // Kırpma, fırça veya başka bir dönüşüm yeni başlangıçtır.
+  const a=F.ayar;
+  if(a&&(a.sonuc!==F.tuval||a.alan!==alanYaz()||a.n!==F.izler.length))ayarSifirla();
   oneriListesi();
   $('izGeri').disabled=!F.izler.length;
   $('geometriGeri').disabled=!F.onceki;
@@ -801,8 +979,7 @@ function durumGuncelle(){
 function yeniTarama(){
   F.onceki=null;F.izler=[];F.sorular=null;F.guclu=null;
   $('yonAlan').hidden=true;$('yon').value='auto';
-  $('egim').value=0;$('aci').value='0°';$('buyut').checked=$('kenar').checked=false;
-  $('kivrim').value=0;$('kivrimDeger').value='0%';
+  ayarSifirla();$('buyut').checked=$('kenar').checked=false;
   $('arka').checked=false;$('net').checked=false;$('renk').checked=true;
   aracSec('');
 }
@@ -816,31 +993,94 @@ $('geometriGeri').onclick=()=>{
   F.onceki=null;F.izler=izler;F.sorular=null;aracSec('');goster(k,alan);
 };
 function izleriTasi(c,ileri){
-  const {x,y,k}=F.bolge,izler=[];
-  for(const iz of F.izler){
+  donustur(c,undefined,tasinanIzler(F.izler,F.bolge,c,ileri.nokta));
+}
+function tasinanIzler(eski,{x,y,k},c,nokta){
+  const izler=[];
+  for(const iz of eski){
     let parca=null;
     for(const [a,b] of iz.noktalar){
       const u=a-x,v=b-y;
       if(u< -iz.r||v< -iz.r||u>k.width+iz.r||v>k.height+iz.r){parca=null;continue}
-      const [l,t]=ileri.nokta(u,v);
+      const [l,t]=nokta(u,v);
       if(!Number.isFinite(l+t)||l< -iz.r||t< -iz.r||l>c.width+iz.r||t>c.height+iz.r){parca=null;continue}
       if(!parca){parca={...iz,noktalar:[]};izler.push(parca)}
       parca.noktalar.push([l,t]);
     }
   }
-  donustur(c,undefined,izler);
+  return izler;
 }
-$('perspektif').onclick=()=>{
-  const k=seciliBolge().k,p=sayfaKoseleri(k);
-  if(!p){mesaj('Dört kenar bulunamadı. Sayfayı koyu bir zeminde, çevresinde boşluk bırakarak çek.');return}
-  const ileri={};izleriTasi(perspektif(k,p,ileri),ileri);mesaj('Perspektif düzeltildi. Kenarları kontrol et.');
-};
-$('kivrim').oninput=()=>{$('kivrimDeger').value=$('kivrim').value+'%'};
-function kivir(oran){
-  if(!oran){mesaj('Belirgin kıvrım bulunamadı. Kaydırıcıyla elle ayarlayabilirsin.');return}
-  const ileri={};izleriTasi(kivrimDuzelt(seciliBolge().k,oran,ileri),ileri);
-  $('kivrim').value=0;$('kivrim').oninput();
+// Ağır işlemden önce düğmenin algılandığını göster.
+function sayfaIncele(is){
+  const f=F,k=F?.tuval;if(!k||F.mesgul)return;
+  mesaj('Sayfa inceleniyor…');
+  setTimeout(()=>{if(F===f&&F.tuval===k&&!F.mesgul)is()},40);
 }
+const kapsa=l=>l.length?{l:Math.min(...l.map(a=>a.l)),t:Math.min(...l.map(a=>a.t)),r:Math.max(...l.map(a=>a.r)),b:Math.max(...l.map(a=>a.b))}:undefined;
+const dereceYaz=a=>String(Math.abs(Math.round(a)));
+$('perspektif').onclick=()=>sayfaIncele(()=>{
+  const bolge=seciliBolge(),k=bolge.k,p=sayfaKoseleri(k);
+  if(p){const ileri={};izleriTasi(perspektif(k,p,ileri),ileri);mesaj('Perspektif düzeltildi. Kenarları kontrol et.');return}
+  // Dört kenar görünmüyorsa sayfayı yazı satırlarına göre düzelt.
+  const d=egikSorular(k);
+  if(!d){mesaj('Sayfa kenarı ve yazı satırı bulunamadı. Eğim kaydırıcısıyla elle düzelt.');return}
+  if(Math.abs(d.aci)<.5&&d.ayrisma<=.012){mesaj('Sayfa zaten düz görünüyor.');return}
+  donustur(d.c,kapsa(d.sorular),tasinanIzler(F.izler,bolge,d.c,d.nokta));
+  mesaj(Math.abs(d.aci)>=1?'Sayfa yazıya göre '+dereceYaz(d.aci)+'° düzeltildi.':'Sayfa yazıya göre düzeltildi.');
+});
+// Eğim ve kıvrım kaydırıcıları hep aynı ilk görüntüden hesaplanır. Böylece ileri
+// geri oynatmak yazıyı bozmaz. Sürüklerken küçük kopya, bırakınca aslı işlenir.
+let ayarZamani;
+const alanYaz=()=>[C.l,C.t,C.r,C.b].join();
+function ayarYaz(){
+  $('aci').value=$('egim').value.replace('.',',')+'°';
+  $('kivrimDeger').value=$('kivrim').value.replace('.',',')+'%';
+}
+function ayarSifirla(){
+  clearTimeout(ayarZamani);if(F)F.ayar=null;
+  $('egim').value=$('kivrim').value=0;ayarYaz();
+}
+function ayarBasla(){
+  const {k,x,y}=seciliBolge();
+  F.ayar={k,x,y,eski:{k:F.tuval,alan:{...C},izler:F.izler},onceki:F.onceki,sonuc:F.tuval,alan:alanYaz(),n:F.izler.length};
+}
+function ayarla(k,nokta=[]){
+  const e=Number($('egim').value),v=Number($('kivrim').value)/100;
+  if(e){const i={};k=aciliDondur(k,e,i);nokta.push(i.nokta)}
+  if(v){const i={};k=kivrimDuzelt(k,v,i);nokta.push(i.nokta)}
+  return k;
+}
+function ayarOnizle(){
+  ayarYaz();
+  if(!F?.tuval||F.mesgul)return;
+  if(!F.ayar)ayarBasla();
+  const a=F.ayar,t=$('tuval');
+  if(!a.kucuk){
+    a.z=Math.min(1,640/Math.max(a.k.width,a.k.height));
+    const c=tv(a.k.width*a.z,a.k.height*a.z),x=c.getContext('2d'),mod=$('seviye').value;
+    x.imageSmoothingQuality='high';x.drawImage(a.k,0,0,c.width,c.height);
+    a.kucuk=!temizlik||mod==='ekran'||koyuEkran(a.k)?c:temizle(c,mod);
+  }
+  const c=ayarla(a.kucuk);
+  t.width=c.width/a.z;t.height=c.height/a.z;
+  t.getContext('2d').drawImage(c,0,0,t.width,t.height);
+  $('sahne').classList.add('onizle');
+  clearTimeout(ayarZamani);ayarZamani=setTimeout(ayarUygula,600);
+}
+function ayarUygula(){
+  clearTimeout(ayarZamani);
+  if(!F?.tuval||F.mesgul||!F.ayar)return;
+  const a=F.ayar,nokta=[],c=ayarla(a.k,nokta);
+  aracSec('');F.sorular=null;
+  if(!nokta.length){
+    F.ayar=null;F.onceki=a.onceki;F.izler=a.eski.izler;goster(a.eski.k,a.eski.alan);return;
+  }
+  F.onceki=a.eski;
+  F.izler=tasinanIzler(a.eski.izler,a,c,(u,v)=>nokta.reduce((p,f)=>f(p[0],p[1]),[u,v]));
+  a.sonuc=c;a.alan='0,0,1,1';a.n=F.izler.length;
+  goster(c);
+}
+for(const id of ['egim','kivrim']){$(id).oninput=ayarOnizle;$(id).onchange=ayarUygula}
 // Yalnızca dış kenara bağlı geniş bölgeleri maskele. Kâğıt içindeki
 // çizgilerle bağlantıyı kesmek için bir piksellik dar geçişleri atla.
 function kenarAyikla(k,c,yon="auto"){
@@ -914,18 +1154,23 @@ function oneriListesi(){
     alan.append(b);
   });
 }
-$('egim').oninput=()=>{$('aci').value=$('egim').value+'°'};
-$('cevir').onclick=()=>{
-  const d=Number($('egim').value);if(!d)return;
-  const ileri={};izleriTasi(aciliDondur(seciliBolge().k,d,ileri),ileri);
-  $('egim').value=0;$('egim').oninput();
-};
-$('otoKivir').onclick=()=>{
-  const k=seciliBolge().k,m=satirModeli(k);
-  if(!m){mesaj('Satırlar zaten düz ya da seçilemedi. Gerekirse eğimi elle ayarla.');return}
-  const ileri={};izleriTasi(satirDuzelt(k,m,ileri),ileri);
-  mesaj('Satırları ve şekilleri kontrol et. Gerekirse dönüşümü geri al.');
-};
+$('otoKivir').onclick=()=>sayfaIncele(()=>{
+  const bolge=seciliBolge(),k=bolge.k,m=satirModeli(k);
+  if(m){
+    const ileri={};izleriTasi(satirDuzelt(k,m,ileri),ileri);
+    mesaj('Satırları ve şekilleri kontrol et. Gerekirse dönüşümü geri al.');return;
+  }
+  // Çok eğik sayfada önce yönü düzelt, kalan kıvrımı sonra ölç.
+  const d=egikSorular(k);
+  if(!d){mesaj('Yazı satırı bulunamadı. Eğim ve kıvrımı elle ayarla.');return}
+  if(Math.abs(d.aci)<.5&&d.ayrisma<=.012){mesaj('Satırlar zaten düz görünüyor.');return}
+  const z=900/Math.max(d.c.width,d.c.height),m2=satirModeli(izTaslagi(d.l,0,0,d.c.width,d.c.height,z));
+  if(m2){
+    const i={},c=satirDuzelt(d.c,m2,i);
+    donustur(c,undefined,tasinanIzler(F.izler,bolge,c,(x,y)=>i.nokta(...d.nokta(x,y))));
+  }else donustur(d.c,kapsa(d.sorular),tasinanIzler(F.izler,bolge,d.c,d.nokta));
+  mesaj('Satırlar '+dereceYaz(d.aci)+'° çevrilip hizalandı.');
+});
 $('yon').onchange=$('kenar').onchange=()=>{
   $('yonAlan').hidden=!$('kenar').checked;
   yenileBaski();
@@ -1003,21 +1248,40 @@ function adayBul(k,ekran,desen){
   return aday;
 }
 
-$('kivir').onclick=()=>kivir(Number($('kivrim').value)/100);
 function alanSec(alan){
+  aracSec('');
   C={...alan};yer();boya();kaliteYaz();durumGuncelle();
 }
 $('tumunuSec').onclick=()=>alanSec({l:0,t:0,r:1,b:1});
-$('soruBul').onclick=()=>{
-  if(!F.sorular){
-    const k=F.tuval,ekran=koyuEkran(k)||$('seviye').value==='ekran';
-    F.sorular=adayBul(k,ekran,!ekran&&ekranDeseni(k));F.oneri=0;
+function soruHazirla(){
+  const k=F.tuval,ekran=koyuEkran(k)||$('seviye').value==='ekran',desen=!ekran&&ekranDeseni(k);
+  const d=ekran||desen?null:egikSorular(k);
+  let aday=null,ilk=0,not='';
+  if(d?.sorular.length){
+    const kose=sayfaKoseleri(k),egik=Math.abs(d.aci)>=1.5;
+    if(egik||!kose&&d.ayrisma>.03){
+      // Çerçeve dik olduğu için eğik sayfayı önce düzelt.
+      let c=d.c,nokta=d.nokta;aday=d.sorular;ilk=d.ilk;
+      if(kose){
+        const ileri={},c2=perspektif(k,kose,ileri),a2=adayBul(c2,false,false);
+        if(a2.length){c=c2;nokta=ileri.nokta;aday=a2;ilk=0}
+      }
+      donustur(c,undefined,tasinanIzler(F.izler,{x:0,y:0,k},c,nokta));
+      not=egik?'Sayfa '+dereceYaz(d.aci)+'° düzeltildi. ':'Sayfa düzeltildi. ';
+    }else if(!kose&&d.c===k&&d.iz.masa>.1){aday=d.sorular;ilk=d.ilk}
   }
-  const n=F.sorular.length;
-  if(!n){mesaj('Soru sınırı seçilemedi. Köşeleri elle sürükle.');return}
-  alanSec(F.sorular[F.oneri]);
-  mesaj(n>1?'Öneri '+(F.oneri+1)+' / '+n+' · Sonraki için tekrar dokun.':'Önerilen sınırları kontrol et.');
-  F.oneri=(F.oneri+1)%n;
+  if(!aday){aday=adayBul(k,ekran,desen);if(!aday.length&&d?.c===k)aday=d.sorular}
+  F.sorular=aday;F.oneri=ilk;return not;
+}
+$('soruBul').onclick=()=>{
+  const goster=not=>{
+    const n=F.sorular.length;
+    if(!n){mesaj('Soru sınırı seçilemedi. Köşeleri elle sürükle.');return}
+    alanSec(F.sorular[F.oneri]);
+    mesaj(not+(n>1?'Öneri '+(F.oneri+1)+' / '+n+' · Sonraki için tekrar dokun.':'Önerilen sınırları kontrol et.'));
+    F.oneri=(F.oneri+1)%n;
+  };
+  if(F?.sorular)goster('');else sayfaIncele(()=>goster(soruHazirla()));
 };
 function yenileBaski(){F.temiz=null;boya()}
 for(const id of ['arka','net','renk'])$(id).onchange=yenileBaski;
@@ -1028,10 +1292,12 @@ let isaretci=null;
 function dokun(e,ilk){
   const a=ekran.getBoundingClientRect(),sx=ekran.width/a.width,sy=ekran.height/a.height;
   const x=sin((e.clientX-a.left)*sx,0,ekran.width-1),y=sin((e.clientY-a.top)*sy,0,ekran.height-1);
-  if(F.arac==='mercek'){
-    cam.hidden=false;cam.style.left=x<ekran.width/2?'auto':'4px';cam.style.right=x<ekran.width/2?'4px':'auto';
-    mercekCiz(ekran,cam,x,y,Math.max(1.5,8/sx));return;
-  }
+  const buyutec=halka=>{
+    const k=$('kirpAlan').getBoundingClientRect(),solda=e.clientX<k.left+k.width/2;
+    cam.hidden=false;cam.style.width=halka?'104px':'';cam.style.left=solda?'auto':'4px';cam.style.right=solda?'4px':'auto';
+    mercekCiz(ekran,cam,x,y,halka?5/sx:Math.max(1.5,8/sx),halka);
+  };
+  if(F.arac==='mercek'){buyutec();return}
   if(!temizlik||!F.temiz)return;
   if(ilk){
     if(!F.izler.length)F.temiz=katman(F.temiz);
@@ -1040,6 +1306,8 @@ function dokun(e,ilk){
   const iz=F.izler.at(-1);if(!iz)return;
   iz.noktalar.push([x,y]);izUygula(iz,iz.noktalar.length-1);
   ekran.getContext('2d').drawImage(F.temiz,F.bolge.x,F.bolge.y);
+  // Parmak fırçanın altını kapatır, orayı köşede büyüt.
+  if(e.pointerType!=='mouse')buyutec(iz.r);
   durumGuncelle();
 }
 ekran.onpointerdown=e=>{
@@ -1085,7 +1353,7 @@ function etkin(){
     F.koyu=mod==='oto'&&koyuEkran(k);
     F.desen=mod==='oto'&&!F.koyu&&ekranDeseni(k);
     F.temiz=baskiAyarla(F.koyu||mod==='ekran'?katman(k):temizle(F.desen?deseniAzalt(k):k,mod),$('arka').checked,$('net').checked,$('renk').checked);
-    F.kenarVar=$('kenar').checked&&kenarAyikla(k,F.temiz,$('yon').value);
+    F.kenarVar=$('kenar').checked&&(kenarAyikla(k,F.temiz,$('yon').value)||$('yon').value==='auto'&&masayiSil(k,F.temiz));
     for(const iz of F.izler)izUygula(iz);
   }
   return F.temiz;
