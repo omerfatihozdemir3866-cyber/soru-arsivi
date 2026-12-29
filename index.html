@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src https://www.googleapis.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Soru Arşivim</title><link rel="icon" href="simge-192.png"><link rel="apple-touch-icon" href="simge-180.png"><link rel="manifest" href="uygulama.webmanifest">
+<style>
+:root{color-scheme:light dark;--zemin:light-dark(#eef2f6,#11171e);--yuz:light-dark(#fff,#1b232d);--yazi:light-dark(#17212d,#e8eef5);--soluk:light-dark(#566474,#9dabba);--cizgi:light-dark(#d3dbe4,#323e4b);--ana:light-dark(#1f4fc4,#8fb2ff);--anaUst:light-dark(#fff,#0e1a33);--tamam:light-dark(#13704a,#6fd3a4);--hata:light-dark(#b3202c,#ff9ca3);--renk:var(--soluk)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--zemin);color:var(--yazi);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:104px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:1px solid var(--cizgi);background:var(--yuz);border-radius:10px;padding:8px 14px;touch-action:manipulation}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--ana);outline-offset:2px}
+.ana{background:var(--ana);border-color:var(--ana);color:var(--anaUst);font-weight:650}
+header,main{max-width:1160px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:center;gap:12px;padding-top:18px;padding-bottom:12px}
+h1{font-size:26px;line-height:1.15;margin:0;letter-spacing:-.02em}
+#ozet{margin:3px 0 0;color:var(--soluk);font-size:14px}
+#yenile{margin-left:auto;flex:none}
+#ara{width:100%;min-height:46px;border:1px solid var(--cizgi);background:var(--yuz);border-radius:10px;padding:8px 14px}
+.serit{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:3px 16px;scrollbar-width:none}
+.serit::-webkit-scrollbar{display:none}
+.serit button{flex:none;border-radius:22px;padding:6px 15px;font-size:15px}
+.serit button[aria-pressed=true],.sec button[aria-pressed=true],#temizle[aria-pressed=true]{background:var(--yazi);color:var(--zemin);border-color:var(--yazi)}
+.serit small{opacity:.75;margin-left:5px;font-size:13px;font-variant-numeric:tabular-nums}
+#izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:12px;margin-top:16px}
+@media(min-width:700px){#izgara{grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:16px}}
+.kart{display:flex;flex-direction:column;text-align:left;padding:0;overflow:hidden;border-radius:12px;min-width:0}
+.kart:hover{border-color:var(--ana)}
+.resim{position:relative;flex:none;display:grid;place-items:center;width:100%;aspect-ratio:4/3;background:#fff;color:#566474;font-size:13px;border-bottom:1px solid var(--cizgi);padding:6px}
+.resim img{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:contain}
+.kart>div{padding:10px 12px 12px;width:100%;min-width:0}
+.ders{display:block;color:var(--renk);font-weight:650;font-size:14px}
+.konu{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.alt{display:block;margin-top:5px;font-size:13px;color:var(--soluk);overflow-wrap:anywhere}
+.alt b{color:var(--tamam)}
+#durum{padding:48px 12px;text-align:center;color:var(--soluk);max-width:46ch;margin:0 auto}
+#durum strong{display:block;color:var(--yazi);font-size:19px;margin-bottom:4px}
+#ekle{position:fixed;right:max(16px,calc((100vw - 1128px)/2));bottom:calc(18px + env(safe-area-inset-bottom));min-height:54px;padding:0 24px;border-radius:27px;box-shadow:0 5px 18px rgb(10 25 60/.28)}
+footer{max-width:1160px;margin:28px auto 0;padding:0 16px;color:var(--soluk);font-size:14px;overflow-wrap:anywhere}
+a{color:var(--ana)}
+dialog{border:0;padding:0;background:var(--yuz);color:var(--yazi);width:min(620px,100vw);max-width:none;max-height:none;margin:auto;border-radius:16px;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgb(8 14 22/.6)}
+.ic{padding:16px}
+@media(max-width:699px){dialog{width:100vw;height:100dvh;border-radius:0}}
+@media(min-width:700px){dialog{max-height:94dvh}#bak{width:min(980px,94vw)}.ic{padding:22px}}
+.ust{display:flex;align-items:center;gap:10px;margin-bottom:12px}.ust h2{font-size:20px;margin:0;flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.iki{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label,.et{display:block;font-weight:600;font-size:15px;margin:16px 0 6px}
+input[type=text],textarea{width:100%;min-height:46px;border:1px solid var(--cizgi);background:var(--zemin);border-radius:10px;padding:9px 12px}
+textarea{min-height:76px;resize:vertical;display:block}
+.sec{display:flex;flex-wrap:wrap;gap:8px}.sec button{padding:6px 13px}
+.not{color:var(--soluk);font-size:14px;margin:8px 0 0}
+.uyari{color:var(--hata);font-weight:600;margin:12px 0 0}.uyari:empty{display:none}
+#kirpAlan{display:grid;place-items:center;background:#0d1218;border-radius:12px;padding:22px}
+#sahne{position:relative;line-height:0;max-width:100%}
+#tuval{max-width:100%;max-height:44dvh;display:block}
+#perde{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#cerceve{position:absolute;outline:2px solid #6d9bff;box-shadow:0 0 0 4000px rgb(5 10 20/.6)}
+.tut{position:absolute;width:44px;height:44px;min-height:0;margin:-22px 0 0 -22px;padding:0;border:0;background:none;touch-action:none;display:grid;place-items:center}
+.tut::after{content:"";width:20px;height:20px;border-radius:50%;background:#3f78f0;border:3px solid #fff}
+#buyuk{background:#fff;border-radius:12px;border:1px solid var(--cizgi);overflow:auto;max-height:62dvh;min-height:180px;display:grid;place-items:center;color:#566474}
+#buyuk img{display:block;max-width:100%;max-height:60dvh;cursor:zoom-in}
+#buyuk.yakin{display:block}#buyuk.yakin img{max-width:none;max-height:none;width:220%;cursor:zoom-out}
+.bilgi{margin:14px 0;overflow-wrap:anywhere}.bilgi p{margin:4px 0}
+.dugme{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.dugme>*{flex:1 1 130px}
+.sil{color:var(--hata)}
+#mesaj{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--yazi);color:var(--zemin);padding:11px 18px;border-radius:10px;width:max-content;max-width:calc(100vw - 32px);font-weight:600}
+#ayar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px;font-size:14px}
+#seviye{flex:1;min-width:0;min-height:44px;border:1px solid var(--cizgi);border-radius:10px;background:var(--yuz);color:inherit;font:inherit;padding:6px 10px}
+#kiyas{user-select:none;-webkit-touch-callout:none;touch-action:none;font-size:14px}
+#kiyas[aria-pressed=true]{background:var(--ana);color:var(--anaUst)}
+@media(max-width:560px){#kiyas{width:100%}}
+#giris{max-width:460px;margin:9vh auto 0;text-align:center}
+#giris h2{font-size:24px;line-height:1.25;margin:0 0 8px;letter-spacing:-.01em}
+#giris p{color:var(--soluk);margin:0 0 20px}
+#giris button{min-height:52px;padding:0 28px}
+#giris .uyari{color:var(--hata);margin:16px 0 0}
+#cik{min-height:0;padding:10px 0;border:0;background:none;color:var(--ana);text-decoration:underline}
+body.disari header>button,body.disari #arsiv,body.disari #ekle{display:none}
+</style></head><body>
+<header><div><h1>Soru Arşivim</h1><p id="ozet" aria-live="polite">Açılıyor…</p></div><button type="button" id="yenile">Yenile</button></header>
+<main>
+<section id="giris" hidden><h2>Yanlış yaptığın sorular tek yerde</h2><p>Fotoğraflar senin Google Drive'ında durur, telefonunda da bilgisayarında da görünür.</p>
+<button type="button" class="ana" id="girB">Google ile gir</button><p class="uyari" id="giru" role="alert"></p></section>
+<div id="arsiv">
+<input type="search" id="ara" placeholder="Konu, kaynak ya da not ara" aria-label="Soru ara" autocomplete="off">
+<div class="serit" id="dersler" role="group" aria-label="Ders"></div>
+<div class="serit" id="durumlar" role="group" aria-label="Durum"></div>
+<div id="izgara"></div>
+<div id="durum" hidden></div>
+</div>
+</main>
+<footer><span id="alt"></span> <a href="gizlilik.html">Gizlilik</a></footer>
+<button type="button" class="ana" id="ekle">Soru ekle</button>
+
+<dialog id="form" aria-labelledby="fb"><div class="ic">
+<div class="ust"><h2 id="fb">Soru ekle</h2><button type="button" id="fk">Kapat</button></div>
+<div id="secim"><div class="iki"><button type="button" class="ana" id="cek">Fotoğraf çek</button><button type="button" id="sec">Galeriden seç</button></div>
+<p class="not" id="ipucu"></p></div>
+<input type="file" id="d1" accept="image/*" capture="environment" hidden><input type="file" id="d2" accept="image/*" multiple hidden>
+<div id="kirp" hidden><div id="kirpAlan"><div id="sahne"><canvas id="tuval" role="img" aria-label="Kırpılacak fotoğraf"></canvas><div id="perde"><div id="cerceve"></div></div></div></div>
+<p class="not">Köşeleri sürükleyerek soruyu seç. Temizleme seçtiğin alana göre yenilenir.</p>
+<div class="dugme"><button type="button" id="temizle" aria-pressed="true">Arka planı temizle</button><button type="button" id="dondur">Döndür</button><button type="button" id="atla">Bu fotoğrafı çıkar</button></div>
+<div id="ayar"><label for="seviye">Temizleme düzeyi</label>
+<select id="seviye">
+<option value="oto" selected>Otomatik</option>
+<option value="hassas">Hassas · Soluk yazılar</option>
+<option value="dengeli">Dengeli</option>
+<option value="kalem">Kalem · İnce çizgiler</option>
+<option value="guclu">Güçlü · Yoğun gölgeler</option>
+</select><button id="kiyas" type="button" aria-pressed="false">Aslını görmek için basılı tut</button></div></div>
+<div id="alanlar" hidden>
+<span class="et">Bu soruda ne oldu?</span><div class="sec" id="s1"></div>
+<span class="et">Ders</span><div class="sec" id="s2"></div>
+<label for="konu">Konu</label><input type="text" id="konu" list="konuL" maxlength="120" autocomplete="off"><datalist id="konuL"></datalist>
+<label for="kaynak">Kaynak</label><input type="text" id="kaynak" list="kaynakL" maxlength="80" autocomplete="off" placeholder="Yayın ya da deneme adı"><datalist id="kaynakL"></datalist>
+<label for="notu">Not (isteğe bağlı)</label><textarea id="notu" maxlength="500"></textarea>
+<p class="uyari" id="fu" role="alert"></p>
+<button type="button" class="ana" id="kaydet" style="width:100%;margin-top:16px;min-height:50px"></button></div>
+<p class="uyari" id="fu0" role="alert"></p>
+</div></dialog>
+
+<dialog id="bak" aria-labelledby="bb"><div class="ic">
+<div class="ust"><h2 id="bb"></h2><button type="button" id="bk">Kapat</button></div>
+<div id="buyuk"></div>
+<div class="bilgi" id="bilgi"></div>
+<button type="button" class="ana" id="coz" style="width:100%;min-height:50px"></button>
+<div class="dugme"><button type="button" id="once">Önceki</button><button type="button" id="sonra">Sonraki</button></div>
+<div class="dugme"><button type="button" id="duz">Düzenle</button><button type="button" id="indir">İndir</button><button type="button" class="sil" id="sil">Sil</button></div>
+<p class="uyari" id="bu" role="alert"></p>
+</div></dialog>
+<div id="mesaj" role="status" hidden></div>
+<script src="drive.js"></script><script src="uygulama.js"></script></body></html>
