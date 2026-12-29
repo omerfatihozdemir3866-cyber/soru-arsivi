@@ -532,7 +532,8 @@ $('sil').onclick=()=>{if(onay($('sil'),'Silmeyi onayla'))islem('sil',async id=>{
 $('indir').onclick=()=>islem('indir',async id=>{const x=K.find(y=>y.id===id),a=el('a',{href:await resim(id),download:[x.ders,x.konu].join(' - ')+'.jpg',target:'_self'});document.body.append(a);a.click();a.remove()});
 /* Açılış */
 function disari(uyari){acikOturum=false;document.body.classList.add('disari');$('giris').hidden=false;$('ozet').textContent='';$('giru').textContent=uyari||''}
-$('girB').onclick=()=>Drive.gir(false);
+$('girB').onclick=()=>{$('girY').textContent='Google açılıyor…';Drive.gir(false)};
+const yaziyiAl=()=>$('girY').textContent='Google ile gir';addEventListener('pageshow',yaziyiAl);addEventListener('focus',yaziyiAl);
 if(top!==self)disari('Soru Arşivim başka bir sayfanın içinde açılmaz.');
 else{
   const d=Drive.basla();
