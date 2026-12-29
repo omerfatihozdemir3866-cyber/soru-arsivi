@@ -67,10 +67,30 @@ textarea{min-height:76px;resize:vertical;display:block}
 .sil{color:var(--hata)}
 #mesaj{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--yazi);color:var(--zemin);padding:11px 18px;border-radius:10px;width:max-content;max-width:calc(100vw - 32px);font-weight:600}
 #ayar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px;font-size:14px}
-#seviye{flex:1;min-width:0;min-height:44px;border:1px solid var(--cizgi);border-radius:10px;background:var(--yuz);color:inherit;font:inherit;padding:6px 10px}
+#yon{display:block;width:100%;margin-top:4px}#yon,#seviye{flex:1;min-width:0;min-height:44px;border:1px solid var(--cizgi);border-radius:10px;background:var(--yuz);color:inherit;font:inherit;padding:6px 10px}
 #kiyas{user-select:none;-webkit-touch-callout:none;touch-action:none;font-size:14px}
 #kiyas[aria-pressed=true]{background:var(--ana);color:var(--anaUst)}
 @media(max-width:560px){#kiyas{width:100%}}
+#kirp details{margin-top:10px;border:1px solid var(--cizgi);border-radius:12px;background:var(--yuz);padding:0 12px 10px}
+#kirp summary{cursor:pointer;font-weight:600;padding:12px 0 3px;font-size:15px}
+#kirp details:not([open]) summary{padding-bottom:0}
+#kirp input[type=range]{width:100%;margin:0;min-height:38px;accent-color:var(--ana)}
+#kirp .tercihler{display:flex;flex-wrap:wrap;gap:0 18px}
+#kirp .tercihler label{display:flex;align-items:center;margin:0;min-height:42px;gap:7px;font-weight:450}
+.tercihler input{width:18px;height:18px;accent-color:var(--ana)}
+.tarama{margin-top:10px;font-size:14px}
+.tarama button{flex:auto}
+#kalite:not(:empty){border-left:3px solid var(--hata);padding:6px 10px;font-size:14px;margin:10px 0}
+#kalite:empty{display:none}
+#tuval.isaret{touch-action:none;cursor:crosshair}
+#mercek{position:absolute;top:4px;width:min(44%,150px);aspect-ratio:1;border:3px solid #fff;border-radius:50%;box-shadow:0 2px 14px #0007;pointer-events:none;z-index:3}
+#ayar label{margin:0}
+#oneriler{overflow-x:auto;flex-wrap:nowrap;align-items:center;padding:8px 0 0}
+#oneriler::before{content:"Öneriler";color:var(--soluk);font-size:14px}
+#birlestir{width:100%;margin-top:6px;font-size:14px}
+#oneriler button{min-width:44px;flex:none}
+.aciSatir{display:flex;align-items:center;gap:14px}
+#kirp output{color:var(--ana);font-variant-numeric:tabular-nums}
 #giris{display:grid;gap:26px;padding:6px 0 20px}
 #giris h2{font-size:clamp(30px,8.2vw,46px);line-height:1.08;margin:0 0 12px;letter-spacing:-.025em;text-wrap:balance}
 #giris p{color:var(--soluk);font-size:17px;margin:0;max-width:38ch;text-wrap:balance}
@@ -128,17 +148,61 @@ body.disari header>button,body.disari #ozet,body.disari #arsiv,body.disari #ekle
 <div id="secim"><div class="iki"><button type="button" class="ana" id="cek">Fotoğraf çek</button><button type="button" id="sec">Galeriden seç</button></div>
 <p class="not" id="ipucu"></p></div>
 <input type="file" id="d1" accept="image/*" capture="environment" hidden><input type="file" id="d2" accept="image/*" multiple hidden>
-<div id="kirp" hidden><div id="kirpAlan"><div id="sahne"><canvas id="tuval" role="img" aria-label="Kırpılacak fotoğraf"></canvas><div id="perde"><div id="cerceve"></div></div></div></div>
+<div id="kirp" hidden><div id="kirpAlan"><div id="sahne"><canvas id="tuval" role="img" aria-label="Kırpılacak fotoğraf"></canvas><canvas id="mercek" width="300" height="300" hidden aria-hidden="true"></canvas><div id="perde"><div id="cerceve"></div></div></div></div>
 <p class="not">Köşeleri sürükleyerek soruyu seç. Temizleme seçtiğin alana göre yenilenir.</p>
 <div class="dugme"><button type="button" id="temizle" aria-pressed="true">Arka planı temizle</button><button type="button" id="dondur">Döndür</button><button type="button" id="atla">Bu fotoğrafı çıkar</button></div>
 <div id="ayar"><label for="seviye">Temizleme düzeyi</label>
 <select id="seviye">
 <option value="oto" selected>Otomatik</option>
+<option value="ekran">Fotoğraf / Koyu ekran</option>
 <option value="hassas">Hassas · Soluk yazılar</option>
 <option value="dengeli">Dengeli</option>
 <option value="kalem">Kalem · İnce çizgiler</option>
 <option value="guclu">Güçlü · Yoğun gölgeler</option>
-</select><button id="kiyas" type="button" aria-pressed="false">Aslını görmek için basılı tut</button></div></div>
+</select><button id="kiyas" type="button" aria-pressed="false">Aslını görmek için basılı tut</button></div><p id="kalite" role="status"></p>
+<div class="sec tarama">
+<button type="button" id="soruBul">Soru bul</button>
+<button type="button" id="tumunuSec">Tümünü seç</button>
+<button type="button" data-arac="mercek">Büyüteç</button>
+</div>
+<div id="oneriler" class="sec" role="group" aria-label="Soru önerileri" hidden></div>
+<button type="button" id="birlestir" hidden>Önerileri birleştir</button>
+<details id="geometri"><summary>Perspektif ve kitap kıvrımı</summary>
+<p class="not">Önce sayfayı düzelt, sonra bölgesel rötuş yap. Düzeltme seçili alanı kullanır. Son dönüşümü geri alabilirsin.</p>
+<div class="sec tarama">
+<button type="button" id="perspektif">Perspektifi düzelt</button>
+<button type="button" id="otoKivir">Satırları hizala</button>
+</div>
+<p class="not">Satırları hizala, eğimi ve kitap kıvrımını birlikte ölçer. Şekilli sorularda sonucu kontrol et.</p>
+<label for="egim">Eğim <output id="aci">0°</output></label>
+<div class="aciSatir"><input type="range" id="egim" min="-45" max="45" step=".25" value="0"><button type="button" id="cevir">Çevir</button></div>
+<label for="kivrim">Elle kıvrım ayarı <output id="kivrimDeger">0%</output></label>
+<input id="kivrim" type="range" min="-12" max="12" step="0.5" value="0">
+<div class="sec"><button type="button" id="kivir">Ayarı uygula</button>
+<button type="button" id="geometriGeri">Dönüşümü geri al</button></div>
+</details>
+<details id="rotus"><summary>Baskı ve bölgesel düzeltme</summary>
+<div class="tercihler">
+<label><input type="checkbox" id="renk" checked> Renkleri koru</label>
+<label><input type="checkbox" id="net"> Akıllı netleştirme</label>
+<label><input type="checkbox" id="kenar"> Kenardaki nesneleri ayıkla</label>
+<label><input type="checkbox" id="buyut"> Küçük görselleri büyüterek kaydet</label>
+<label><input type="checkbox" id="arka"> Arka sayfa izlerini azalt</label>
+</div>
+<label id="yonAlan" hidden>Temizlenecek kenar
+<select id="yon">
+<option value="auto">Otomatik</option><option value="sol">Sol</option><option value="sag">Sağ</option>
+<option value="ust">Üst</option><option value="alt">Alt</option></select></label>
+<p class="not">Resimlerde Fotoğraf / Koyu ekran modunu ve yalnızca gerekli kenarı seç. Silgi dokunduğun yeri beyazlatır. Arka sayfa filtresi soluk yazıları da hafifletebilir. Seçtiğin fırçayı fotoğraf üzerinde sürükle. Kapatmak için tekrar dokun.</p>
+<div class="sec tarama">
+<button type="button" data-arac="yerel">Bölgeyi temizle</button>
+<button type="button" data-arac="silgi">Silgi</button>
+<button type="button" data-arac="asil">Aslına döndür</button>
+<button type="button" id="izGeri">Son izi geri al</button>
+</div>
+<label id="fircaBoy" hidden>Fırça boyutu<input id="kalinlik" type="range" min="6" max="64" step="2" value="22"></label>
+</details>
+</div>
 <div id="alanlar" hidden>
 <span class="et">Bu soruda ne oldu?</span><div class="sec" id="s1"></div>
 <span class="et">Ders</span><div class="sec" id="s2"></div>
