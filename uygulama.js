@@ -43,7 +43,7 @@ function ciz(){
   if(ders&&!dl.includes(ders))ders='';
   $('dersler').replaceChildren(...(K.length?[cip('Tüm dersler',a.length,!ders,()=>{ders='';ciz()}),...dl.map(d=>cip(d,a.filter(x=>x.ders===d).length,ders===d,()=>{ders=d;ciz()}))]:[]));
   const b=a.filter(x=>!ders||x.ders===ders);
-  $('durumlar').replaceChildren(...(K.length?DUR.map(([i,ad,f])=>cip(ad,b.filter(f).length,durum===i,()=>{durum=i;ciz()})):[]));
+  $('durumlar').replaceChildren(...(K.length?DUR.map(([i,ad,f])=>cip(ad,b.filter(f).length,durum===i,()=>{durum=i;ciz()})):[]),...(hazir?[el('button',{type:'button',textContent:'Silinenler',onclick:copAc})]:[]));
   const g=gorunen();goz.disconnect();
   $('izgara').replaceChildren(...g.map(x=>{
     const r=el('span',{className:'resim'});r.dataset.id=x.id;r.dataset.alt=x.ders+' sorusu: '+x.konu;
@@ -528,8 +528,32 @@ $('buyuk').onclick=e=>{if(e.target.tagName==='IMG')$('buyuk').classList.toggle('
 async function islem(dugme,f){const id=acik,b=$(dugme);b.disabled=true;$('bu').textContent='';try{await f(id)}catch(e){if(acik===id)$('bu').textContent=hataY(e)}finally{b.disabled=false}}
 $('coz').onclick=()=>islem('coz',async id=>{const y=await cagir('guncelle',id,{cozuldu:!K.find(x=>x.id===id).cozuldu});degis(y);if(acik===id&&$('bak').open)ac(id);mesaj(y.cozuldu?'Çözüldü olarak işaretlendi':'Tekrar çözüleceklere alındı')});
 $('duz').onclick=()=>{const x=K.find(y=>y.id===acik);$('bak').close();formAc(x)};
-$('sil').onclick=()=>{if(onay($('sil'),'Silmeyi onayla'))islem('sil',async id=>{await cagir('sil',id);surum++;K=K.filter(x=>x.id!==id);ciz();if(acik===id)$('bak').close();mesaj('Silindi. 30 gün Drive çöp kutusunda durur.')})};
+$('sil').onclick=()=>{if(onay($('sil'),'Silmeyi onayla'))islem('sil',async id=>{await cagir('sil',id);surum++;K=K.filter(x=>x.id!==id);ciz();if(acik===id)$('bak').close();mesaj('Silindi. Silinenler bölümünden geri yükleyebilirsin.')})};
 $('indir').onclick=()=>islem('indir',async id=>{const x=K.find(y=>y.id===id),a=el('a',{href:await resim(id),download:[x.ders,x.konu].join(' - ')+'.jpg',target:'_self'});document.body.append(a);a.click();a.remove()});
+/* Silinenler: Drive çöp kutusundaki sorular */
+let copNo=0;
+const kalan=x=>{if(!x)return '';const g=Math.ceil((Date.parse(x)+30*864e5-Date.now())/864e5);return g>1?g+' gün içinde kalıcı silinir':'Bugün kalıcı silinebilir'};
+const copBos=()=>$('copL').replaceChildren(el('p',{textContent:'Silinen soru yok.'}));
+async function copAc(){
+  const n=++copNo;$('cu').textContent='';$('copL').replaceChildren(el('p',{textContent:'Yükleniyor…'}));
+  if(!$('cop').open)$('cop').showModal();
+  try{const l=await cagir('silinenler');if(n!==copNo)return;if(l.length)$('copL').replaceChildren(...l.map(copSatir));else copBos()}
+  catch(e){if(n===copNo){$('copL').replaceChildren();$('cu').textContent=hataY(e)}}
+}
+function copSatir(x){
+  const r=el('span',{className:'resim'}),b=el('button',{type:'button',textContent:'Geri yükle'});
+  b.setAttribute('aria-label','Geri yükle: '+(x.konu||'Konu yok'));koy(r,x.id,x.ders+' sorusu: '+x.konu);
+  const s=el('div',{className:'satir'},r,el('div',{},el('span',{className:'ders',textContent:x.ders||'Ders yok'}),el('span',{className:'konu',textContent:x.konu||'Konu yok'}),el('span',{className:'alt',textContent:kalan(x.silindi)})),b);
+  s.style.setProperty('--renk',RENK[x.ders]||'var(--soluk)');
+  b.onclick=async()=>{
+    b.disabled=true;b.textContent='Geri yükleniyor…';$('cu').textContent='';
+    try{const y=await cagir('geriYukle',x.id);surum++;K=[y,...K.filter(k=>k.id!==y.id)].sort((a,c)=>a.tarih<c.tarih?1:-1);ciz();s.remove();if(!$('copL').children.length)copBos();$('ck').focus();mesaj('Geri yüklendi')}
+    catch(e){b.disabled=false;b.textContent='Geri yükle';$('cu').textContent='Geri yüklenemedi. '+hataY(e)}
+  };
+  return s;
+}
+$('ck').onclick=()=>$('cop').close();$('cop').onclose=()=>copNo++;
+
 /* Açılış */
 function disari(uyari){acikOturum=false;document.body.classList.add('disari');$('giris').hidden=false;$('ozet').textContent='';$('giru').textContent=uyari||''}
 $('girB').onclick=()=>{$('girY').textContent='Google açılıyor…';Drive.gir(false)};

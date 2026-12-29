@@ -132,7 +132,16 @@ const islemler={
     const b=duzelt({...kayit(await iste('files/'+id+'?fields='+ALAN)),...degisen});
     return kayit(await iste('files/'+id+'?fields='+ALAN,json('PATCH',{name:dosyaAdi(b),description:JSON.stringify(b)})));
   },
-  async sil(id){try{await iste('files/'+id+'?fields=id',json('PATCH',{trashed:true}))}catch(e){if(e.kod!=='yok')throw e}return id},
+  async sil(id){try{await iste('files/'+id+'?fields=id',json('PATCH',{trashed:true,appProperties:{silindi:new Date().toISOString()}}))}catch(e){if(e.kod!=='yok')throw e}return id},
+  async silinenler(){
+    const l=[];let s='';
+    do{
+      const y=await iste(sorgu({q:"trashed=true and appProperties has { key='tur' and value='soru' }",pageSize:1000,fields:'nextPageToken,files('+ALAN+')',...(s&&{pageToken:s})}));
+      l.push(...y.files.map(f=>({...kayit(f),silindi:(f.appProperties||{}).silindi||''})));s=y.nextPageToken;
+    }while(s);
+    return l.sort((a,b)=>(a.silindi||a.tarih)<(b.silindi||b.tarih)?1:-1);
+  },
+  async geriYukle(id){return kayit(await iste('files/'+id+'?fields='+ALAN,json('PATCH',{trashed:false,appProperties:{silindi:null}})))},
   async resimler(l){
     return Object.fromEntries(await Promise.all(l.map(async([id])=>[id,await iste('files/'+id+'?alt=media',{blob:true}).then(b=>URL.createObjectURL(b),()=>null)])));
   }

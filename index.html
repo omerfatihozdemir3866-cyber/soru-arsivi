@@ -88,6 +88,11 @@ body.disari header>button,body.disari #ozet,body.disari #arsiv,body.disari #ekle
 #girB{width:auto;padding:0 32px}
 #resimli{order:2;height:min(520px,calc(100vh - 190px));min-height:320px;max-height:510px}#resimli svg{width:min(84%,400px)}}
 @media(prefers-reduced-motion:reduce){#girB{transition:none}}
+#copL{display:grid;gap:10px;margin-top:14px}
+.satir{display:grid;grid-template-columns:92px minmax(0,1fr);gap:6px 12px;align-items:center;border:1px solid var(--cizgi);border-radius:12px;padding:10px}
+.satir .resim{border:1px solid var(--cizgi);border-radius:8px;overflow:hidden}
+.satir button{grid-column:1/-1}
+@media(min-width:520px){.satir{grid-template-columns:112px minmax(0,1fr) auto}.satir button{grid-column:auto}}
 #cik{min-height:0;padding:10px 0;border:0;background:none;color:var(--ana);text-decoration:underline}
 </style></head><body>
 <header><div><h1>Soru Arşivim</h1><p id="ozet" aria-live="polite">Açılıyor…</p></div><button type="button" id="yenile">Yenile</button></header>
@@ -153,6 +158,11 @@ body.disari header>button,body.disari #ozet,body.disari #arsiv,body.disari #ekle
 <div class="dugme"><button type="button" id="once">Önceki</button><button type="button" id="sonra">Sonraki</button></div>
 <div class="dugme"><button type="button" id="duz">Düzenle</button><button type="button" id="indir">İndir</button><button type="button" class="sil" id="sil">Sil</button></div>
 <p class="uyari" id="bu" role="alert"></p>
+</div></dialog>
+<dialog id="cop" aria-labelledby="cb"><div class="ic">
+<div class="ust"><h2 id="cb">Silinenler</h2><button type="button" id="ck">Kapat</button></div>
+<p class="not">Sildiğin sorular 30 gün burada kalır, sonra Google Drive onları kalıcı olarak siler.</p>
+<div id="copL"></div><p class="uyari" id="cu" role="alert"></p>
 </div></dialog>
 <div id="mesaj" role="status" hidden></div>
 <script src="drive.js"></script><script src="uygulama.js"></script></body></html>
